@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physik Lernwelt</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#6b6d70;
+    color:white;
+    text-align:center;
+}
+
+#topMenu{
+    position:absolute;
+    top:10px;
+    left:10px;
+    background:#5caace;
+    padding:15px;
+    border-radius:10px;
+}
+
+select{
+    padding:8px;
+    font-size:16px;
+}
+
+canvas{
+    background:black;
+    border:2px solid white;
+    display:block;
+    margin:80px auto 20px auto;
+}
+
+button{
+    padding:10px;
+    margin:10px;
+    cursor:pointer;
+}
+
+.answerBtn{
+    display:block;
+    width:80%;
+    margin:10px auto;
+}
+
+#quizBox{
+    width:70%;
+    margin:auto;
+    background:#222;
+    padding:20px;
+    border-radius:10px;
+}
+</style>
+</head>
+<body>
+
+<div id="topMenu">
+    <h3>Thema wählen</h3>
+    <select id="themeSelect" onchange="changeTheme()">
+        <option value="mechanik">Mechanik</option>
+        <option value="elektrizitaet">Elektrizität</option>
+        <option value="waerme">Wärmelehre</option>
+        <option value="optik">Optik</option>
+        <option value="astronomie">Astronomie</option>
+        <option value="atomphysik">Atomphysik</option>
+    </select>
+</div>
+
+<h1>Physik Lernwelt + Sandbox</h1>
+
+<canvas id="canvas" width="900" height="500"></canvas>
+
+<button onclick="clearBalls()">Bälle löschen</button>
+
+<div id="quizBox">
+    <h2 id="themeTitle">Mechanik Quiz</h2>
+    <p id="question">Frage lädt...</p>
+
+    <button class="answerBtn" onclick="checkAnswer(0)"></button>
+    <button class="answerBtn" onclick="checkAnswer(1)"></button>
+    <button class="answerBtn" onclick="checkAnswer(2)"></button>
+
+    <h3>Punkte: <span id="score">0</span></h3>
+</div>
+
+<script>
+// ---------------- SANDBOX ----------------
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let balls = [];
+let gravity = 0.5;
+let bounce = 0.8;
+
+class Ball{
+    constructor(x,y){
+        this.x = x;
+        this.y = y;
+        this.radius = Math.random()*20+10;
+        this.dx = (Math.random()-0.5)*10;
+        this.dy = (Math.random()-0.5)*10;
+        this.color = `hsl(${Math.random()*360},100%,50%)`;
+    }
+
+    update(){
+        this.dy += gravity;
+        this.x += this.dx;
+        this.y += this.dy;
+
+        if(this.y + this.radius > canvas.height){
+            this.y = canvas.height - this.radius;
+            this.dy *= -bounce;
+        }
+
+        if(this.x + this.radius > canvas.width || this.x - this.radius < 0){
+            this.dx *= -bounce;
+        }
+    }
+
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+    }
+}
+
+canvas.addEventListener("click", function(e){
+    const rect = canvas.getBoundingClientRect();
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    balls.push(new Ball(x,y));
+});
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    balls.forEach(ball=>{
+        ball.update();
+        ball.draw();
+    });
+
+    requestAnimationFrame(animate);
+}
+
+function clearBalls(){
+    balls = [];
+}
+
+animate();
+
+
+// ---------------- QUIZ FRAGEN ----------------
+const quizData = {
+
+mechanik: [
+    {question:"Welche Formel berechnet Kraft?",answers:["F=m*a","v=s/t","E=m*c²"],correct:0},
+    {question:"Was ist Geschwindigkeit?",answers:["v=s/t","F=m*a","P=U*I"],correct:0},
+    {question:"Einheit der Kraft?",answers:["Newton","Volt","Joule"],correct:0},
+    {question:"Was misst eine Waage?",answers:["Masse","Zeit","Spannung"],correct:0},
+    {question:"Einheit der Masse?",answers:["Kilogramm","Newton","Meter"],correct:0},
+    {question:"Formel für Arbeit?",answers:["W=F*s","E=m*c²","U=R*I"],correct:0},
+    {question:"Einheit der Arbeit?",answers:["Joule","Volt","Ampere"],correct:0},
+    {question:"Was verursacht Reibung?",answers:["Kontaktflächen","Licht","Magnete"],correct:0},
+    {question:"Einheit Geschwindigkeit?",answers:["m/s","kg","N"],correct:0},
+    {question:"Was ist Beschleunigung?",answers:["Änderung Geschwindigkeit","Licht","Wärme"],correct:0}
+],
+
+elektrizitaet: [
+    {question:"Formel elektrische Leistung?",answers:["P=U*I","F=m*a","v=s/t"],correct:0},
+    {question:"Einheit Spannung?",answers:["Volt","Newton","Kelvin"],correct:0},
+    {question:"Einheit Stromstärke?",answers:["Ampere","Joule","Meter"],correct:0},
+    {question:"Ohmsches Gesetz?",answers:["U=R*I","F=m*a","P=m*g"],correct:0},
+    {question:"Einheit Widerstand?",answers:["Ohm","Volt","Tesla"],correct:0},
+    {question:"Was leitet Strom gut?",answers:["Kupfer","Holz","Plastik"],correct:0},
+    {question:"Was speichert Energie?",answers:["Batterie","Stein","Papier"],correct:0},
+    {question:"Was ist Stromkreis?",answers:["geschlossener Kreislauf","Planet","Spiegel"],correct:0},
+    {question:"Einheit Leistung?",answers:["Watt","Volt","Newton"],correct:0},
+    {question:"Was schützt vor Strom?",answers:["Isolator","Metall","Wasser"],correct:0}
+],
+
+waerme: [
+    {question:"Einheit Temperatur?",answers:["Kelvin","Volt","Meter"],correct:0},
+    {question:"Was misst Thermometer?",answers:["Temperatur","Masse","Zeit"],correct:0},
+    {question:"Siedepunkt Wasser?",answers:["100°C","50°C","200°C"],correct:0},
+    {question:"Gefrierpunkt Wasser?",answers:["0°C","10°C","-50°C"],correct:0},
+    {question:"Wärmeübertragung durch Berührung?",answers:["Leitung","Strahlung","Reflexion"],correct:0},
+    {question:"Was ist Verdampfung?",answers:["flüssig zu gas","fest zu flüssig","gas zu flüssig"],correct:0},
+    {question:"Was ist Kondensation?",answers:["gas zu flüssig","fest zu gas","flüssig zu fest"],correct:0}
+],
+
+optik: [
+    {question:"Was bricht Licht?",answers:["Linse","Stein","Papier"],correct:0},
+    {question:"Lichtgeschwindigkeit?",answers:["300000 km/s","100 km/s","1000 km/s"],correct:0},
+    {question:"Was reflektiert Licht?",answers:["Spiegel","Holz","Wasser"],correct:0},
+    {question:"Welche Farben hat Regenbogen?",answers:["7","3","10"],correct:0},
+    {question:"Was bündelt Licht?",answers:["Lupe","Stein","Buch"],correct:0},
+    {question:"Was ist Reflexion?",answers:["Zurückwerfen Licht","Erwärmung","Strom"],correct:0},
+    {question:"Was ist Brechung?",answers:["Richtungsänderung Licht","Explosion","Schmelzen"],correct:0}
+],
+
+astronomie: [
+    {question:"Größter Planet?",answers:["Jupiter","Mars","Venus"],correct:0},
+    {question:"Zentrum Sonnensystem?",answers:["Sonne","Mond","Erde"],correct:0},
+    {question:"Roter Planet?",answers:["Mars","Neptun","Venus"],correct:0},
+    {question:"Wie viele Planeten gibt es?",answers:["8","9","7"],correct:0},
+    {question:"Was ist ein Stern?",answers:["leuchtender Himmelskörper","Planet","Mond"],correct:0},
+    {question:"Was ist eine Galaxie?",answers:["Sternensystem","Planet","Rakete"],correct:0}
+],
+
+atomphysik: [
+    {question:"Kleinster Baustein?",answers:["Atom","Planet","Zelle"],correct:0},
+    {question:"Positiv geladen?",answers:["Proton","Elektron","Neutron"],correct:0},
+    {question:"Negativ geladen?",answers:["Elektron","Proton","Neutron"],correct:0},
+    {question:"Neutrales Teilchen?",answers:["Neutron","Elektron","Photon"],correct:0},
+    {question:"Kern eines Atoms enthält?",answers:["Protonen und Neutronen","Elektronen","Licht"],correct:0},
+    {question:"Was ist Radioaktivität?",answers:["Strahlung","Licht","Magnetismus"],correct:0}
+]
+
+};
+
+// ---------------- QUIZ SYSTEM ----------------
+let currentTheme = "mechanik";
+let currentQuestion;
+let score = 0;
+
+function loadQuestion(){
+    let questions = quizData[currentTheme];
+    currentQuestion = questions[Math.floor(Math.random()*questions.length)];
+
+    document.getElementById("question").innerText = currentQuestion.question;
+
+    let buttons = document.querySelectorAll(".answerBtn");
+
+    buttons.forEach((btn,index)=>{
+        btn.innerText = currentQuestion.answers[index];
+    });
+}
+
+function checkAnswer(index){
+    if(index === currentQuestion.correct){
+        alert("Richtig!");
+        score++;
+    } else {
+        alert("Falsch!");
+    }
+
+    document.getElementById("score").innerText = score;
+    loadQuestion();
+}
+
+function changeTheme(){
+    currentTheme = document.getElementById("themeSelect").value;
+
+    document.getElementById("themeTitle").innerText =
+        currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1) + " Quiz";
+
+    loadQuestion();
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
